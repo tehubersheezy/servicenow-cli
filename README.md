@@ -16,7 +16,7 @@ script or CI pipeline, or with an AI coding agent. JSON is the default output; a
 
 ## Quickstart
 
-Install with Homebrew on macOS or Linux:
+To install with Homebrew on macOS or Linux, run the following command:
 
 ```bash
 brew install tehubersheezy/sn/sn
@@ -28,42 +28,66 @@ For Windows, shell installers, and pre-built binaries, see the
 For OAuth or SSO, we recommend [creating an Application Registry entry and using its
 client ID](docs/setup.md#create-an-oauth-application-registry-entry).
 
-Run `sn init` to connect to your instance. It asks for the instance URL and credentials,
-checks the connection, and saves a profile for future commands.
+To connect to your instance, use the [`sn init` command](docs/reference/init.md). It asks
+for the instance URL and credentials, checks the connection, and saves a profile for future
+commands:
 
 ```bash
 sn init
+```
+
+To check the connection, use the [`sn ping` command](docs/reference/ping.md):
+
+```bash
 sn ping
 ```
 
-Try a few reads, using an incident number from your instance:
+Try a few reads. To list up to five active incidents, use the
+[`sn table list` command](docs/reference/table.md#sn-table-list):
 
 ```bash
-# List up to five active incidents
-sn table list incident --query "active=true" --setlimit 5
+sn table list incident --query 'active=true' --setlimit 5
+```
 
-# Read one incident, including its catalog variables and work notes
-sn get INC0010001
+To read one incident, including its catalog variables and work notes, use the
+[`sn get` command](docs/reference/get.md):
 
-# See which incident fields you can write
+```bash
+sn get NUMBER
+```
+
+Replace *`NUMBER`* with an incident number from your instance, such as `INC0010001`.
+
+To see which incident fields you can write, use the
+[`sn schema columns` command](docs/reference/schema.md#sn-schema-columns):
+
+```bash
 sn schema columns incident --writable
 ```
 
-To create an incident or watch for changes:
+To create an incident, use the
+[`sn table create` command](docs/reference/table.md#sn-table-create):
 
 ```bash
-sn table create incident -F short_description="Disk full on prod-db-01"
-sn watch incident --query "active=true"  # Ctrl-C to stop
+sn table create incident --field short_description='Disk full on prod-db-01'
+```
+
+To watch for changes, use the [`sn watch` command](docs/reference/watch.md). Press
+Control+C to stop:
+
+```bash
+sn watch incident --query 'active=true'
 ```
 
 ## What it can do
 
-The [usage guide](docs/usage.md) has examples for each command group.
+The [usage guide](docs/usage.md) has examples for each command, and the
+[command reference](docs/reference/README.md) lists every argument and flag.
 
 | Commands | What they cover |
 |---|---|
 | [`sn get` / `sn table`](docs/usage.md#reading-records) | Look up records by number or sys_id; create, update, and delete records |
-| [`sn get <noun>`](docs/usage.md#sn-get-nouns) | Read the current scope, update set, a property, a script's source, your roles, your open work, recent logs |
+| [`sn get NOUN`](docs/usage.md#sn-get-nouns) | Read the current scope, update set, a property, a script's source, your roles, your open work, recent logs |
 | [`sn watch`](docs/usage.md#watching-records-live) | Stream record changes as they happen |
 | [`sn schema`](docs/usage.md#schema-discovery) | Find tables, columns, and available choice values |
 | [`sn cache`](docs/usage.md#offline-schema-cache) | Keep an offline index of tables and columns for instant lookups and shell completion |
@@ -95,11 +119,12 @@ The [usage guide](docs/usage.md) has examples for each command group.
 
 ## Using it in scripts
 
-Record data goes to stdout as JSON, and errors go to stderr. On `sn table list`, use
-`--all` to stream one record per line, ready to pipe into `jq`:
+Record data goes to stdout as JSON, and errors go to stderr. To stream one record per
+line, ready to pipe into `jq`, use the
+[`sn table list` command](docs/reference/table.md#sn-table-list) with the `--all` flag:
 
 ```bash
-sn table list incident --query "active=true" --all | jq -r '.number'
+sn table list incident --query 'active=true' --all | jq -r '.number'
 ```
 
 Exit codes distinguish success (`0`), usage or configuration errors (`1`), API errors
@@ -114,13 +139,13 @@ for configuring profiles in CI.
 
 ## Using it with AI agents
 
-An agent can use `sn schema` to check available fields before writing and parse command
-results and errors as JSON. The [agent usage guide](docs/agent-guide.md) covers these
+An agent can use the [`sn schema` command](docs/reference/schema.md) to check available
+fields before writing and parse command results and errors as JSON. The [agent usage guide](docs/agent-guide.md) covers these
 workflows and can be added to an agent's context.
 
 The repo also includes a [Claude Code plugin](docs/agent-integration.md#claude-code-plugin).
-For other integrations, `sn introspect` exports the command tree as JSON to help generate
-MCP tool definitions or function-call schemas.
+For other integrations, the [`sn introspect` command](docs/reference/introspect.md) exports
+the command tree as JSON to help generate MCP tool definitions or function-call schemas.
 
 ## Documentation
 
@@ -128,6 +153,7 @@ MCP tool definitions or function-call schemas.
 |---|---|
 | [Setup guide](docs/setup.md) | Installation, profiles, authentication, config files, proxy and TLS |
 | [Usage guide](docs/usage.md) | Command examples, output formats, exit codes, and debugging |
+| [Command reference](docs/reference/README.md) | Every command, argument and flag, generated from the command tree |
 | [Agent integration](docs/agent-integration.md) | The Claude Code plugin and `sn introspect` |
 | [Agent usage guide](docs/agent-guide.md) | Workflows and reference material for coding agents |
 | [Changelog](CHANGELOG.md) | Release notes and breaking changes to check before upgrading |

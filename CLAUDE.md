@@ -1,6 +1,6 @@
 # sn
 
-`sn` is a single-binary Rust CLI wrapping ServiceNow's REST, GraphQL and several undocumented APIs. It is built for scripts and coding agents: API data is JSON on stdout, runtime errors are JSON on stderr, and the exit code says what kind of failure it was. User-facing behavior is documented in `docs/usage.md`, `docs/setup.md` and `docs/agent-guide.md`.
+`sn` is a single-binary Rust CLI wrapping ServiceNow's REST, GraphQL and several undocumented APIs. It is built for scripts and coding agents: API data is JSON on stdout, runtime errors are JSON on stderr, and the exit code says what kind of failure it was. User-facing behavior is documented in `docs/usage.md`, `docs/setup.md` and `docs/agent-guide.md`; `docs/reference/` is the per-command reference, generated from the clap tree.
 
 ## Commands
 
@@ -66,6 +66,8 @@ A command handler receives `&GlobalFlags` plus its args struct, calls `kernel::c
 - A new command module: register it in `src/cli/mod.rs` and `src/main.rs`, and document it in `docs/usage.md` and the README command table.
 - A command that opens its own session: add it to `refusal` in `src/cli/impersonate.rs`. That list ends in a catch-all, so an unlisted command is silently allowed under `sn impersonate`.
 - A new command, positional or value-taking flag: regenerate the panel's catalog with `UPDATE_PLUGIN_CATALOG=1 cargo test --test plugin_catalog` (the test fails until you do).
+- Any change to a command, argument, flag or its `///` text: regenerate `docs/reference/` with `UPDATE_DOCS_REFERENCE=1 cargo test --test docs_reference` (the test fails until you do). Never edit those pages by hand.
+- A command example in `README.md` or `docs/*.md`: follow Google's [command-line syntax guide](https://developers.google.com/style/code-syntax) — an intro sentence linking the command to `docs/reference/`, one command per block with no prompt or comments, `UPPER_SNAKE` placeholders explained after the block, output in its own block.
 - An async CICD command: route it through `cli/progress.rs::finish_cicd`.
 - A command that takes `--yes`: add it to the Confirmation guard list in `docs/usage.md` (`tests/cli_surface.rs` fails until you do). That list is the only copy; link to it.
 - A change to `sn introspect`'s output shape is breaking; update `docs/agent-integration.md`.

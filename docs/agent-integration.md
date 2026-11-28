@@ -22,10 +22,19 @@ context.
 The repo ships as a Claude Code plugin (plugin name `sn`, in `.claude-plugin/`). Its
 skill declares `allowed-tools: Bash(sn *)`; the host's permission settings still apply.
 Install the `sn` binary separately using the [setup guide](setup.md#installation).
-This repo is its own plugin marketplace:
+
+This repo is its own plugin marketplace. To add it, run the following command:
 
 ```bash
-claude plugin marketplace add tehubersheezy/servicenow-cli   # or a local clone path
+claude plugin marketplace add tehubersheezy/servicenow-cli
+```
+
+To add a local clone instead, pass its path in place of
+`tehubersheezy/servicenow-cli`.
+
+To install the plugin, run the following command:
+
+```bash
 claude plugin install sn
 ```
 
@@ -35,17 +44,24 @@ The distributable copy is [`skills/sn/SKILL.md`](../skills/sn/SKILL.md).
 
 ## `sn introspect`: the machine-readable command tree
 
-`sn introspect` dumps the full command tree as JSON — for auto-generating MCP tool
-definitions or function-call schemas. It is **one recursive object** —
+The [`sn introspect` command](reference/introspect.md) dumps the full command tree as
+JSON — for auto-generating MCP tool definitions or function-call schemas. The
+[command reference](reference/README.md) under `docs/reference/` is rendered from the same
+tree. The output is **one recursive object** —
 `{name, about, args[], subcommands[]}`, with `subcommands` nesting the same shape
 all the way down. There is **no** top-level `commands` array (`jq '.commands[]'`
 fails with "Cannot iterate over null"), and no `summary`, `flags`, or `exit_codes`
-key:
+key.
+
+To list the top-level commands:
 
 ```bash
 sn introspect | jq '.subcommands[] | {name, about}'
+```
 
-# Flags that cannot be combined, across the whole tree:
+To list the flags that cannot be combined, across the whole tree:
+
+```bash
 sn introspect | jq '[.. | objects | select(.conflicts_with? // [] | length > 0)
                      | {name, conflicts_with}] | unique'
 ```
@@ -53,7 +69,7 @@ sn introspect | jq '[.. | objects | select(.conflicts_with? // [] | length > 0)
 Each `args[]` entry carries `name`, `long`, `short`, `help`, `help_heading`, `required`, `takes_value`, `value_name`, `positional`, `repeatable`, `aliases`, `default_values`, `possible_values`, and `conflicts_with`. `--help` and `--version` are omitted — they exit before any handler runs — and nothing named `help` appears in the tree.
 
 - An arg's help string is `help`; `about` is the *command's* description.
-- A `takes_value: false` arg is a valueless switch: emit `--all`, never `--all true`.
+- A `takes_value: false` arg is a flag that takes no value: emit `--all`, never `--all true`.
 - `conflicts_with` lists the arg ids that cannot be combined with this one, so a
   generator never emits `--data` alongside `--field` (exit 1).
 - `help_heading` carries the tier `--help` renders, in the order it prints them: `null`
@@ -64,12 +80,13 @@ The root carries two extra keys: `version` (the binary that produced the tree) a
 `global_args`. **A command's effective flags are its own `args` plus the root's
 `global_args`** — non-global args do not propagate, so there is no ancestor chain to
 walk. Read these from the installed binary instead of hardcoding a flag or
-command count:
+command count. For example, to list everything `table list` accepts:
 
 ```bash
-# Everything `table list` accepts:
-sn introspect | jq '[.global_args[], (.subcommands[] | select(.name=="table")
-                     | .subcommands[] | select(.name=="list") | .args[])] | map(.name)'
+sn introspect | jq '[.global_args[],
+                     (.subcommands[] | select(.name=="table")
+                      | .subcommands[] | select(.name=="list") | .args[])]
+                    | map(.name)'
 ```
 
 The schema does not include every constraint. In the clap version used here, `requires`
