@@ -42,6 +42,8 @@ is a separate workspace and is not included in these commands.
 3. Register the module and command in `src/cli/mod.rs`, then wire dispatch in `src/main.rs`.
 4. Add integration tests in `tests/`, including output and error behavior.
 5. Update `docs/usage.md`, the README command index, and relevant setup or agent guidance.
+   Regenerate the command reference with
+   `UPDATE_DOCS_REFERENCE=1 cargo test --test docs_reference`.
    Update the matching file in `.claude/rules/` for architectural changes (`CLAUDE.md` only for
    rules every session needs) and `CHANGELOG.md` for the release.
 
