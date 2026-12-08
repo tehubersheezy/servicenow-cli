@@ -3,7 +3,7 @@ use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::Write;
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
@@ -614,13 +614,10 @@ fn lock_dir(dir: &Path, timeout: Duration) -> Result<File> {
     let deadline = Instant::now() + timeout;
     let mut backoff = Duration::from_millis(1);
     loop {
-        // Spelled as a trait call, not `file.try_lock()`: Rust 1.89 stabilized an
-        // inherent `File::try_lock` that would silently shadow this one, and the
-        // crate's MSRV predates it.
-        match fs4::FileExt::try_lock(&file) {
+        match file.try_lock() {
             Ok(()) => return Ok(file),
-            Err(fs4::TryLockError::WouldBlock) => {}
-            Err(fs4::TryLockError::Error(e)) => {
+            Err(TryLockError::WouldBlock) => {}
+            Err(TryLockError::Error(e)) => {
                 return Err(Error::Config(format!("lock {}: {e}", path.display())));
             }
         }

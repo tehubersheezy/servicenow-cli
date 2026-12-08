@@ -27,4 +27,4 @@ Resolved by `config::config_dir()`. A non-empty `SN_CONFIG_DIR` is used as-is �
 
 The same directory also holds `number_prefixes.toml`, `sn get`'s record-number prefix cache (see "Record references" under Conventions). It shares the lock and the atomic 0600 write, but is read leniently — a missing or corrupt cache is an empty one — because losing it costs one request.
 
-`fs4` provides the lock (maintained fork of the dead fs2; wraps `flock(2)`/`LockFileEx` behind one safe API; std's `File::lock` would have cost MSRV 1.89 — note `lock_dir` spells it `fs4::FileExt::try_lock(&file)` as a trait call so 1.89's inherent method cannot silently shadow it). `tempfile` moved from dev-dependencies to dependencies because the write path now uses it at runtime.
+std's `File::try_lock` provides the lock (`flock(2)` on Unix, `LockFileEx` on Windows). It replaced the `fs4` crate once the MSRV passed 1.89; `fs4` made the same two calls, so binaries from before and after the swap still exclude each other. `tempfile` moved from dev-dependencies to dependencies because the write path now uses it at runtime.
