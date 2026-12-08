@@ -6,6 +6,10 @@
 
 - Building from source needs Rust 1.100. Homebrew and release binaries are unaffected.
 
+### Fixed
+
+- JSON parsing uses serde_json 1.0.157, which fixes RUSTSEC-2026-0649, -0650 and -0659.
+
 ## 0.17.0 (2026-11-16)
 
 `sn appmanager` lists and searches the store apps and plugins on an instance, and installs plugins.
