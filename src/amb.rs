@@ -105,6 +105,11 @@ fn tls_connector(tls: &TlsOptions) -> Result<Connector> {
     // Pin the provider: rustls 0.23 refuses to choose when more than one is
     // compiled in, and `ring` is what the rest of this binary already links via
     // reqwest. Defaulting would risk a second crypto backend in the build.
+    //
+    // rustls 0.23.48 deprecated this constructor because `ring` has no
+    // post-quantum key exchange. reqwest 0.12 still makes the same call for the
+    // HTTP side, so moving only the websocket to aws-lc-rs would link both.
+    #[allow(deprecated)]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let builder = rustls::ClientConfig::builder_with_provider(provider.clone())
         .with_safe_default_protocol_versions()
