@@ -2,7 +2,7 @@
 
 ## Development setup
 
-Install Rust 1.88 or newer, then clone and build the project:
+Install Rust 1.100 or newer, then clone and build the project:
 
 ```bash
 git clone https://github.com/tehubersheezy/servicenow-cli.git

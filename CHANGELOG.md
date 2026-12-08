@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- Building from source needs Rust 1.100. Homebrew and release binaries are unaffected.
+
 ## 0.17.0 (2026-11-16)
 
 `sn appmanager` lists and searches the store apps and plugins on an instance, and installs plugins.
