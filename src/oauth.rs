@@ -22,7 +22,6 @@ use crate::config::{self, OAuthGrant, ResolvedOauth, ResolvedProfile, TokenSet};
 use crate::error::{Error, Result};
 use base64::Engine;
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use std::time::{Duration, Instant};
@@ -50,7 +49,7 @@ pub struct Pkce {
 
 fn random_bytes(n: usize) -> Result<Vec<u8>> {
     let mut buf = vec![0u8; n];
-    getrandom::getrandom(&mut buf).map_err(|e| Error::Transport(format!("rng failure: {e}")))?;
+    aws_lc_rs::rand::fill(&mut buf).map_err(|_| Error::Transport("rng failure".into()))?;
     Ok(buf)
 }
 
@@ -69,9 +68,10 @@ pub fn generate_pkce() -> Result<Pkce> {
 
 /// Compute the S256 code challenge for a given verifier.
 pub fn pkce_challenge(verifier: &str) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(verifier.as_bytes());
-    URL_SAFE.encode(hasher.finalize())
+    URL_SAFE.encode(aws_lc_rs::digest::digest(
+        &aws_lc_rs::digest::SHA256,
+        verifier.as_bytes(),
+    ))
 }
 
 /// A random anti-CSRF `state` token.
@@ -430,7 +430,7 @@ fn parse_pasted_code(pasted: &str) -> Option<String> {
 /// Prompt on the terminal for the code the instance's redirect page shows.
 /// Refuses a non-terminal stdin rather than block on a read nobody will answer.
 fn prompt_pasted_code() -> Result<String> {
-    use is_terminal::IsTerminal;
+    use std::io::IsTerminal;
     if !std::io::stdin().is_terminal() {
         return Err(Error::Usage(
             "this OAuth client redirects to the instance, which shows a code to paste back; \

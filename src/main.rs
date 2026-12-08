@@ -1,5 +1,4 @@
 use clap::error::ErrorKind;
-use is_terminal::IsTerminal;
 use sn::cli::{
     AttachmentSub, CacheSub, CatalogSub, ChangeSub, Cli, CmdbSub, Command, ContextSub, DecisionSub,
     IdentifySub, ImportSub, PlaybookSub, SchemaSub, ScoresSub, ScriptSub, TableSub, VariablesSub,
@@ -8,6 +7,7 @@ use sn::cli::{
 use sn::error::Result;
 use sn::output::emit_error;
 use std::io;
+use std::io::IsTerminal;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {

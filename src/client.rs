@@ -5,7 +5,8 @@ use crate::query::{is_cursor_safe, keyset_query};
 use reqwest::blocking::multipart::{Form, Part};
 use reqwest::blocking::{Client as ReqwestClient, Response};
 use reqwest::header::{
-    ACCEPT, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, LOCATION, SET_COOKIE, USER_AGENT,
+    ACCEPT, ACCEPT_ENCODING, CONTENT_TYPE, COOKIE, HeaderMap, HeaderValue, LOCATION, SET_COOKIE,
+    USER_AGENT,
 };
 use reqwest::{Method, StatusCode};
 use serde_json::Value;
@@ -849,7 +850,14 @@ impl Client {
     /// destination.
     pub fn download_file(&self, path: &str) -> Result<Download> {
         let url = self.url(path);
-        let req = self.http.request(Method::GET, &url);
+        // Every other request lets reqwest negotiate gzip. A download asks for
+        // the bytes as stored: an attachment is usually compressed already, and
+        // this path's memory and timeout behavior was measured on an undecoded
+        // body.
+        let req = self
+            .http
+            .request(Method::GET, &url)
+            .header(ACCEPT_ENCODING, "identity");
         let resp = self.send(req, "GET", &url)?;
         let status = resp.status();
         let tx = transaction_id(&resp);

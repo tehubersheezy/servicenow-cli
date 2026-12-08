@@ -5,6 +5,7 @@ paths:
   - "src/cli/raw.rs"
   - "tests/attachment_download.rs"
   - "tests/raw_headers.rs"
+  - "tests/gzip.rs"
 ---
 
 # HTTP client: binary methods, download timeouts, extra headers
@@ -25,3 +26,18 @@ paths:
 `sn attachment download --out <PATH>` stages into a dot-prefixed `.{base}.sn{pid}-{nanos}.part` in the destination's **own** directory and renames on success (same filesystem, hence atomic), because a truncated file sitting under the name the caller asked for is indistinguishable from a complete one — the failure has to be loud. A pre-existing destination therefore survives a failed download untouched, which is the property staging exists for and what its test asserts (`!dest.exists()` also passes for code that writes straight through and unlinks). The staging name is capped at `NAME_MAX` by truncating the readable base on a char boundary; uniqueness lives in pid+nanos. Ctrl-C unlinks the staging file and exits 130 — without that, every retry stranded another hidden `.part`. stdout has no such option: bytes on a pipe cannot be recalled, so a mid-stream failure is exit 3 with an envelope naming how many truncated bytes already went out.
 
 `Client` also carries an `extra_headers: HeaderMap` for `sn raw --header`, applied **last** in `send()` — after auth and after the `Content-Type` that `request()` sets on bodied calls. Merging caller headers into `ClientBuilder`'s defaults instead is silently overridden for exactly `Content-Type`, since reqwest ranks request-level headers above client defaults; the request goes out under the old value with no error. `RequestBuilder::headers` replaces rather than appends, so a caller's `Content-Type` supplants ours instead of arriving as a second value. `build_client_with_headers` (in `cli/kernel.rs`) is a separate entry point so no other call site changed. `Authorization` never reaches here — `raw` rejects it at parse time, because a profile is the whole unit of identity and a credential in argv is visible to `ps`.
+
+## Response compression
+
+reqwest is built with `gzip`, so every request it sends carries `Accept-Encoding: gzip` and the body is decoded before anything in `client.rs` sees it. ServiceNow documents this only for SOAP; for REST it is measured (2026-12-08, dev477311, bytes counted on the wire through a CONNECT proxy, TLS included):
+
+| Pull of `sys_dictionary` | identity | gzip |
+|---|---|---|
+| 1,000 rows, one page | 2,001,430 | 95,250 |
+| 10,000 rows, `--all` | 21,948,446 | 1,048,963 |
+
+Wall time did not move on a fast link (~5.9 s and ~80 s either way): the instance building the response is the cost, not the transfer. The gain is bytes, which is time only where the link is slow.
+
+- **`download_file` sends `Accept-Encoding: identity`.** An attachment is usually compressed already, and that path's memory and per-read timeout behavior above was measured on an undecoded body. `sn xml export` and `sn apisearch`'s spec fetch share it, so they are sent as stored too.
+- reqwest decodes on the response's `Content-Encoding`, whoever asked: a hand-set `sn raw -H 'Accept-Encoding: gzip'` decodes as well (before the feature it failed to parse).
+- A decoded response has no `Content-Length`. Nothing reads it today; a progress display would have to count bytes.

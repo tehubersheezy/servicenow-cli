@@ -17,8 +17,8 @@
 //! because the call sites are where it was previously getting lost.
 
 use crate::error::{Error, Result};
-use is_terminal::IsTerminal;
 use serde_json::Value;
+use std::io::IsTerminal;
 use std::io::{self, BufWriter, ErrorKind, Write};
 
 /// stdout is a `LineWriter`: it syscalls on every `\n`, and compact JSON has no

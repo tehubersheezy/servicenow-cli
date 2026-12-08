@@ -22,3 +22,24 @@ paths:
 - `attach-provenance.yml` — pulls each asset's attestation bundle from the store and uploads the DSSE envelopes as `sn-<tag>-provenance.intoto.jsonl`. **Run it manually after every release**: `gh workflow run attach-provenance.yml -f tag=<tag>`. Its `release: published` trigger never fires — release.yml publishes with its own `GITHUB_TOKEN`, whose events GitHub suppresses (measured: zero runs across v0.13.0/v0.13.1; both needed the manual step). A separate workflow on purpose: release.yml is dist-generated and `dist generate` would drop an added step. Scanners (Scorecard's Signed-Releases) only read release *assets*; `gh attestation verify` reads the store — this serves both.
 - Config: `dist-workspace.toml` (cargo-dist), `wix/main.wxs` (MSI template; stable GUIDs in `[package.metadata.wix]` of `Cargo.toml`), `.github/dependabot.yml` (weekly grouped dep PRs for cargo + github-actions).
 - **Actions are pinned by commit SHA** (with a `# vX.Y.Z` trailing comment Dependabot keeps current). `release.yml` is hand-edited on top of the dist output — SHA pins, job-scoped token permissions (top-level `contents: read`, write only on `plan`/`host`), and hash-verified installer downloads instead of `curl | sh` — under `allow-dirty = ["ci"]` in `dist-workspace.toml`. **A future `dist generate` reverts all of it**; re-apply (the diff is small and self-describing) before tagging. `dtolnay/rust-toolchain` pinned by SHA no longer reads the toolchain off the ref name, so every use passes `toolchain:` explicitly.
+
+## Release profile
+
+`[profile.release]` is `lto = "fat"`, `opt-level = "z"`, `codegen-units = 1`, `strip = true`; `[profile.dist]` inherits it and must not re-pin `lto` to something else. Measured 2026-12-08 on aarch64-apple-darwin, rustc 1.100.1, stripped sizes of the same source:
+
+| Profile | Size |
+|---|---|
+| thin LTO, `opt-level = 3` (the old profile) | 8,788,480 |
+| fat LTO | 8,005,088 |
+| `opt-level = "s"` | 7,509,072 |
+| `opt-level = "z"` | 6,204,464 |
+| fat + `"s"` | 5,777,888 |
+| **fat + `"z"`** | **4,406,560** |
+| `panic = "abort"` alone | 7,364,128 |
+| fat + `"s"` + `panic = "abort"` | 4,802,688 |
+
+Dropping `ring`, `sha2`, `getrandom` 0.2 and `is-terminal` took fat + `"z"` to 4,191,424; reqwest's `gzip` feature added 33 KB back (4,224,592).
+
+- **Speed was not traded away, because there was none to trade.** A 10,000-row `--all` pull is ~80 s wall with 0.56–0.62 s of user CPU on either profile; `sn introspect`, the heaviest local command, went from 9 ms to 11 ms.
+- **`panic` stays on unwind.** Abort is worth another ~17%, but `sn impersonate` ends its session from `EndOnDrop`, and nothing else can end it (the cookies live only in memory). Adopting abort needs a panic hook that does that teardown first.
+- By symbol, the old binary was roughly a quarter aws-lc (the cost of post-quantum TLS), a quarter `sn` itself, then rustls (0.5 MB), clap (0.5 MB) and the whole reqwest/hyper/tokio stack (0.6 MB). `webbrowser` and `comfy-table` are under 60 KB each.
