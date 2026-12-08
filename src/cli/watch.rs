@@ -292,6 +292,7 @@ fn watch(global: &GlobalFlags, plan: Plan) -> Result<()> {
     let tls = amb::TlsOptions {
         insecure: profile.insecure,
         ca_cert: profile.ca_cert.clone(),
+        no_post_quantum: profile.no_post_quantum,
     };
 
     let deadline = plan
@@ -1914,6 +1915,7 @@ mod tests {
             proxy: None,
             no_proxy: None,
             insecure: false,
+            no_post_quantum: false,
             ca_cert: None,
             proxy_ca_cert: None,
             proxy_username: None,

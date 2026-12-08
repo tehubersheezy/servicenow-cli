@@ -35,6 +35,7 @@ pub(crate) fn build_profile(global: &GlobalFlags) -> Result<ResolvedProfile> {
     let env_proxy = std::env::var("SN_PROXY").ok();
     let env_no_proxy = std::env::var("SN_NO_PROXY").ok();
     let env_insecure = std::env::var("SN_INSECURE").ok();
+    let env_no_post_quantum = std::env::var("SN_NO_POST_QUANTUM").ok();
     let env_ca_cert = std::env::var("SN_CA_CERT").ok();
     let env_proxy_ca_cert = std::env::var("SN_PROXY_CA_CERT").ok();
     resolve_profile(ProfileResolverInputs {
@@ -45,6 +46,7 @@ pub(crate) fn build_profile(global: &GlobalFlags) -> Result<ResolvedProfile> {
         env_no_proxy: env_no_proxy.as_deref(),
         cli_insecure: global.insecure,
         env_insecure: env_insecure.as_deref(),
+        env_no_post_quantum: env_no_post_quantum.as_deref(),
         cli_ca_cert: global.ca_cert.as_deref(),
         env_ca_cert: env_ca_cert.as_deref(),
         cli_proxy_ca_cert: global.proxy_ca_cert.as_deref(),
@@ -127,6 +129,7 @@ fn client_builder(
         .proxy(profile.proxy.clone())
         .no_proxy(profile.no_proxy.clone())
         .insecure(profile.insecure)
+        .no_post_quantum(profile.no_post_quantum)
         .ca_cert(profile.ca_cert.clone())
         .proxy_ca_cert(profile.proxy_ca_cert.clone())
         .proxy_auth(

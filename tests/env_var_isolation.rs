@@ -24,6 +24,7 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 //   - SN_PROXY
 //   - SN_NO_PROXY
 //   - SN_INSECURE
+//   - SN_NO_POST_QUANTUM
 //   - SN_CA_CERT
 //   - SN_PROXY_CA_CERT
 //

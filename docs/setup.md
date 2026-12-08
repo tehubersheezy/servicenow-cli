@@ -532,6 +532,7 @@ Point `sn` at a different config directory (for testing or sandboxing) with `SN_
 | `SN_PROXY` | HTTP/HTTPS/SOCKS5 proxy URL |
 | `SN_NO_PROXY` | Comma-separated hosts to bypass the proxy |
 | `SN_INSECURE=1` | Disable TLS certificate verification |
+| `SN_NO_POST_QUANTUM=1` | Offer only classical TLS key exchange |
 | `SN_CA_CERT` | Path to a custom CA cert for ServiceNow |
 | `SN_PROXY_CA_CERT` | Path to a custom CA cert for the proxy |
 
@@ -609,6 +610,11 @@ For proxy and CA settings, precedence is: CLI flag > environment variable > prof
 TLS verification is disabled if **any** of `--insecure`, `SN_INSECURE=1`, or the profile's
 `insecure = true` enables it. There is no per-command flag to override an insecure
 profile; rewrite the profile to re-enable verification, and clear any environment override.
+
+TLS connections offer the post-quantum hybrid key exchange `X25519MLKEM768` first and fall
+back to a classical one when the server does not support it. If a TLS-inspecting proxy
+rejects the larger handshake, turn it off with `SN_NO_POST_QUANTUM=1` or
+`no_post_quantum = true` in the profile's `config.toml` entry. There is no flag for it.
 
 Passing `--proxy`, `--insecure`, `--ca-cert`, or `--proxy-ca-cert` to `sn init` or
 `sn profile add` saves it in the profile. The

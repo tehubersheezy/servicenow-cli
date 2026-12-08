@@ -92,6 +92,8 @@ pub struct TlsOptions {
     /// Extra CA to trust, *in addition to* the built-in roots (mirroring how
     /// `reqwest::ClientBuilder::add_root_certificate` behaves for HTTP).
     pub ca_cert: Option<String>,
+    /// Offer only classical key exchange, as the HTTP client was told to.
+    pub no_post_quantum: bool,
 }
 
 /// Build the connector for the websocket's TLS handshake.
@@ -102,15 +104,9 @@ pub struct TlsOptions {
 /// plain path, ours on the `--insecure`/`--ca-cert` path. One path, one root
 /// store, and no reliance on a process-level rustls provider being installed.
 fn tls_connector(tls: &TlsOptions) -> Result<Connector> {
-    // Pin the provider: rustls 0.23 refuses to choose when more than one is
-    // compiled in, and `ring` is what the rest of this binary already links via
-    // reqwest. Defaulting would risk a second crypto backend in the build.
-    //
-    // rustls 0.23.48 deprecated this constructor because `ring` has no
-    // post-quantum key exchange. reqwest 0.12 still makes the same call for the
-    // HTTP side, so moving only the websocket to aws-lc-rs would link both.
-    #[allow(deprecated)]
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    // The same provider the HTTP client runs on, passed explicitly so this
+    // does not depend on the process default having been installed.
+    let provider = crate::tls::provider(tls.no_post_quantum);
     let builder = rustls::ClientConfig::builder_with_provider(provider.clone())
         .with_safe_default_protocol_versions()
         .map_err(|e| Error::Transport(format!("tls config: {e}")))?;
@@ -741,6 +737,7 @@ mod tests {
             tls_connector(&TlsOptions {
                 insecure: true,
                 ca_cert: None,
+                no_post_quantum: false,
             })
             .is_ok()
         );
@@ -754,6 +751,7 @@ mod tests {
             tls_connector(&TlsOptions {
                 insecure: true,
                 ca_cert: Some("/nonexistent/nope.pem".into()),
+                no_post_quantum: false,
             })
             .is_ok()
         );
@@ -772,6 +770,7 @@ mod tests {
         let err = expect_err(TlsOptions {
             insecure: false,
             ca_cert: Some("/nonexistent/nope.pem".into()),
+            no_post_quantum: false,
         });
         assert_eq!(
             err.exit_code(),
@@ -790,6 +789,7 @@ mod tests {
         let err = expect_err(TlsOptions {
             insecure: false,
             ca_cert: Some(f.path().to_string_lossy().into_owned()),
+            no_post_quantum: false,
         });
         assert!(err.to_string().contains("no certificates"), "{err}");
     }

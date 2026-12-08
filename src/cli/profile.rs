@@ -1118,6 +1118,9 @@ fn add(global: &GlobalFlags, args: ProfileAddArgs) -> Result<()> {
 /// password embedded in the proxy URL itself is masked.
 fn connection_fields(p: &ProfileConfig, out: &mut serde_json::Value) {
     out["insecure"] = json!(p.insecure);
+    if p.no_post_quantum {
+        out["no_post_quantum"] = json!(true);
+    }
     if let Some(proxy) = &p.proxy {
         out["proxy"] = json!(redact_url_password(proxy));
     }
