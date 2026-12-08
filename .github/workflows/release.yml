@@ -162,6 +162,12 @@ jobs:
             rm -f rustup-init
             echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           fi
+      - name: Update the stable toolchain
+        # Hand-edited. rust-toolchain.toml says `stable`, which rustup resolves
+        # to whatever the runner image shipped, not the newest release: the
+        # macos-15-intel image had 1.98 when Cargo.toml required 1.100, and the
+        # v0.18.0 build failed on that one target.
+        run: rustup update stable --no-self-update
       - name: Install dist
         run: ${{ matrix.install_dist.run }}
       # Get the dist-manifest
