@@ -259,6 +259,7 @@ pub fn build_token_client(profile: &ResolvedProfile, timeout: Option<u64>) -> Re
         .proxy(profile.proxy.clone())
         .no_proxy(profile.no_proxy.clone())
         .insecure(profile.insecure)
+        .no_post_quantum(profile.no_post_quantum)
         .ca_cert(profile.ca_cert.clone())
         .proxy_ca_cert(profile.proxy_ca_cert.clone())
         .proxy_auth(

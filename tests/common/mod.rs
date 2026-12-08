@@ -167,6 +167,7 @@ pub fn sn_cmd(config_dir: &std::path::Path) -> assert_cmd::Command {
         .env_remove("SN_PROXY")
         .env_remove("SN_NO_PROXY")
         .env_remove("SN_INSECURE")
+        .env_remove("SN_NO_POST_QUANTUM")
         .env_remove("SN_CA_CERT")
         .env_remove("SN_PROXY_CA_CERT")
         .env_remove("HTTP_PROXY")
@@ -188,6 +189,7 @@ pub fn mock_profile(instance: &str) -> sn::config::ResolvedProfile {
         proxy: None,
         no_proxy: None,
         insecure: false,
+        no_post_quantum: false,
         ca_cert: None,
         proxy_ca_cert: None,
         proxy_username: None,
@@ -210,6 +212,7 @@ pub fn mock_oauth_profile(instance: &str, access_token: &str) -> sn::config::Res
         proxy: None,
         no_proxy: None,
         insecure: false,
+        no_post_quantum: false,
         ca_cert: None,
         proxy_ca_cert: None,
         proxy_username: None,

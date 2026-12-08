@@ -30,9 +30,9 @@ github-attestations = true
 allow-dirty = ["ci"]
 
 # Pin ARM64 Windows builds to a native Windows runner. The default Linux
-# runner can't cross-compile `ring` (TLS dep) to aarch64-pc-windows-msvc
+# runner can't cross-compile `ring` (JWT signing) to aarch64-pc-windows-msvc
 # because its build script emits MSVC `/imsvc` flags that clang on Linux
-# rejects.
+# rejects, and aws-lc-sys (TLS) needs `clang-cl` for this target.
 [dist.github-custom-runners]
 aarch64-pc-windows-msvc = "windows-latest"
 # dist's default for this target is macos-14, which GitHub now refuses ("The

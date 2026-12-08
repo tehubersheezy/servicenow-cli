@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- TLS offers the post-quantum hybrid key exchange X25519MLKEM768 first, for HTTP and `sn watch`. `SN_NO_POST_QUANTUM=1` or `no_post_quantum = true` in a profile turns it off.
+
 ### Breaking
 
 - Building from source needs Rust 1.100. Homebrew and release binaries are unaffected.

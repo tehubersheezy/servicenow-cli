@@ -185,6 +185,7 @@ pub struct ClientBuilder {
     proxy: Option<String>,
     no_proxy: Option<String>,
     insecure: bool,
+    no_post_quantum: bool,
     ca_cert: Option<String>,
     proxy_ca_cert: Option<String>,
     proxy_username: Option<String>,
@@ -202,6 +203,7 @@ impl Default for ClientBuilder {
             proxy: None,
             no_proxy: None,
             insecure: false,
+            no_post_quantum: false,
             ca_cert: None,
             proxy_ca_cert: None,
             proxy_username: None,
@@ -231,6 +233,12 @@ impl ClientBuilder {
 
     pub fn insecure(mut self, yes: bool) -> Self {
         self.insecure = yes;
+        self
+    }
+
+    /// Offer only classical TLS key exchange (see [`crate::tls::provider`]).
+    pub fn no_post_quantum(mut self, yes: bool) -> Self {
+        self.no_post_quantum = yes;
         self
     }
 
@@ -286,6 +294,10 @@ impl ClientBuilder {
         let mut headers = HeaderMap::new();
         headers.insert(ACCEPT, HeaderValue::from_static("application/json"));
         headers.insert(USER_AGENT, HeaderValue::from_str(&self.user_agent).unwrap());
+
+        // reqwest is built without a TLS provider and panics if none is the
+        // process default by the time it builds.
+        crate::tls::install(self.no_post_quantum)?;
 
         let mut builder = ReqwestClient::builder()
             .timeout(self.timeout)

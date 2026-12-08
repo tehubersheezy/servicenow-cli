@@ -27,6 +27,9 @@ pub struct ProfileConfig {
     pub no_proxy: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub insecure: bool,
+    /// Offer only classical TLS key exchange (see `tls::provider`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_post_quantum: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ca_cert: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -904,6 +907,7 @@ pub struct ResolvedProfile {
     pub proxy: Option<String>,
     pub no_proxy: Option<String>,
     pub insecure: bool,
+    pub no_post_quantum: bool,
     pub ca_cert: Option<String>,
     pub proxy_ca_cert: Option<String>,
     pub proxy_username: Option<String>,
@@ -964,6 +968,7 @@ pub struct ProfileResolverInputs<'a> {
     pub env_no_proxy: Option<&'a str>,
     pub cli_insecure: bool,
     pub env_insecure: Option<&'a str>,
+    pub env_no_post_quantum: Option<&'a str>,
     pub cli_ca_cert: Option<&'a str>,
     pub env_ca_cert: Option<&'a str>,
     pub cli_proxy_ca_cert: Option<&'a str>,
@@ -1142,6 +1147,13 @@ pub fn resolve_profile(inputs: ProfileResolverInputs<'_>) -> Result<ResolvedProf
             .unwrap_or(false)
         || profile_cfg.map(|p| p.insecure).unwrap_or(false);
 
+    // No flag, like `no_proxy`: env or profile, either one turns it off.
+    let no_post_quantum = inputs
+        .env_no_post_quantum
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false)
+        || profile_cfg.map(|p| p.no_post_quantum).unwrap_or(false);
+
     let ca_cert = inputs
         .cli_ca_cert
         .map(ToString::to_string)
@@ -1165,6 +1177,7 @@ pub fn resolve_profile(inputs: ProfileResolverInputs<'_>) -> Result<ResolvedProf
         proxy,
         no_proxy,
         insecure,
+        no_post_quantum,
         ca_cert,
         proxy_ca_cert,
         proxy_username,
@@ -1350,6 +1363,7 @@ mod resolution_tests {
             env_no_proxy: None,
             cli_insecure: false,
             env_insecure: None,
+            env_no_post_quantum: None,
             cli_ca_cert: None,
             env_ca_cert: None,
             cli_proxy_ca_cert: None,
@@ -1711,6 +1725,33 @@ mod resolution_tests {
         })
         .unwrap();
         assert!(!r.insecure);
+    }
+
+    #[test]
+    fn no_post_quantum_comes_from_env_or_profile() {
+        let mut cfg = sample_config();
+        let cr = sample_credentials();
+
+        let r = resolve_profile(base_inputs(&cfg, &cr)).unwrap();
+        assert!(!r.no_post_quantum);
+
+        let r = resolve_profile(ProfileResolverInputs {
+            env_no_post_quantum: Some("1"),
+            ..base_inputs(&cfg, &cr)
+        })
+        .unwrap();
+        assert!(r.no_post_quantum);
+
+        let r = resolve_profile(ProfileResolverInputs {
+            env_no_post_quantum: Some("0"),
+            ..base_inputs(&cfg, &cr)
+        })
+        .unwrap();
+        assert!(!r.no_post_quantum);
+
+        cfg.profiles.get_mut("dev").unwrap().no_post_quantum = true;
+        let r = resolve_profile(base_inputs(&cfg, &cr)).unwrap();
+        assert!(r.no_post_quantum);
     }
 
     #[test]

@@ -1,0 +1,49 @@
+name: Release targets
+# CI's test matrix covers three of the six release targets. The other three
+# (Linux ARM, macOS Intel, Windows ARM) are otherwise first built when a release
+# is tagged, so a dependency that cannot build for one of them would fail the
+# release instead of a PR. This builds all six, on the runners
+# dist-workspace.toml gives them, whenever the dependency tree changes.
+on:
+  pull_request:
+    paths:
+      - Cargo.toml
+      - Cargo.lock
+      - dist-workspace.toml
+      - .github/workflows/release-targets.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            runner: macos-15
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-22.04-arm
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-22.04
+          - target: x86_64-pc-windows-msvc
+            runner: windows-2022
+          # Cross-compiled from x64, as in the release. aws-lc-sys needs
+          # clang-cl for this target.
+          - target: aarch64-pc-windows-msvc
+            runner: windows-latest
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          key: ${{ matrix.target }}
+      - run: cargo build --profile dist --locked --target ${{ matrix.target }}

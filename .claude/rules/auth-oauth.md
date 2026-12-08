@@ -16,7 +16,7 @@ paths:
 ## Modules
 
 - `src/oauth.rs` → OAuth 2.0 for SSO: PKCE, loopback or pasted-code login, token exchange (authorization_code/refresh/client_credentials/jwt_bearer), ensure_access_token()
-- `src/jwt.rs` → the jwt_bearer grant's signed assertion: PEM key loading (PKCS#8 RSA/EC, PKCS#1 RSA) + RS256/384/512 and ES256/384 signing on `ring` directly (already linked by rustls — no JWT crate)
+- `src/jwt.rs` → the jwt_bearer grant's signed assertion: PEM key loading (PKCS#8 RSA/EC, PKCS#1 RSA) + RS256/384/512 and ES256/384 signing on `ring` directly (no JWT crate; TLS runs on aws-lc-rs, so this is the only `ring` user)
 - `src/external_token.rs` → `auth = "token"`: static token or `token_command` (run via the shell, stdout = token or JSON), cache-only-with-stated-expiry contract
 - `src/cli/auth.rs` → session/identity core behind `sn profile login/logout/status/refresh` (no clap surface of its own; login runs the flow for a configured oauth profile, no config mutation) + whoami (authenticated-identity read, shared with profile.rs)
 

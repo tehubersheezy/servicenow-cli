@@ -26,7 +26,7 @@ path = "src/main.rs"
 
 [dependencies]
 clap = { version = "4", features = ["derive", "suggestions", "wrap_help", "string"] }
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "multipart", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "multipart", "rustls-tls-webpki-roots-no-provider"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"
@@ -54,17 +54,19 @@ getrandom = "0.2"
 tungstenite = { version = "0.30", default-features = false, features = ["handshake", "__rustls-tls"] }
 ctrlc = "3"
 # The websocket opens its own TLS connection, so --insecure/--ca-cert have to be
-# honored here too. `ring` (not the aws-lc-rs default) because that is the
-# provider reqwest already links — a second crypto backend in one binary is pure
-# cost.
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+# honored here too. aws-lc-rs is the one TLS provider for both it and reqwest
+# (built `-no-provider` above; `tls::install` supplies it): `ring` has no
+# post-quantum key exchange, and `prefer-post-quantum` offers X25519MLKEM768
+# first.
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12", "logging"] }
 # PEM parsing comes from pki-types' own `PemObject`, not the `rustls-pemfile`
 # wrapper — that crate is archived and unmaintained (RUSTSEC-2025-0134), and it
 # was only ever a thin shim over this same code.
 rustls-pki-types = { version = "1", features = ["std"] }
 # Signs the OAuth jwt_bearer grant's assertion (RS256/384/512, ES256/384).
-# Already in the tree as rustls' crypto provider, so naming it directly adds no
-# crate; a JWT library would have brought a second RSA/ECDSA stack.
+# TLS moved to aws-lc-rs, so this is now the only user of `ring`. The signing
+# path was measured against a live instance; port it to aws-lc-rs only with a
+# re-measurement.
 ring = "0.17"
 webpki-roots = "1"
 # Promoted from dev-dependencies: config writes go to a same-directory temp file
