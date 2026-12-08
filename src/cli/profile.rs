@@ -8,8 +8,8 @@ use crate::config::{
 };
 use crate::error::{Error, Result};
 use clap::Subcommand;
-use is_terminal::IsTerminal;
 use serde_json::json;
+use std::io::IsTerminal;
 use std::io::{self, Read, Write};
 
 #[derive(Subcommand, Debug)]

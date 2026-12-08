@@ -6,6 +6,11 @@
 
 - TLS offers the post-quantum hybrid key exchange X25519MLKEM768 first, for HTTP and `sn watch`. `SN_NO_POST_QUANTUM=1` or `no_post_quantum = true` in a profile turns it off.
 
+### Changed
+
+- Release binaries are about half the size (8.8 MB to 4.2 MB on macOS arm64): built with fat LTO and `opt-level = "z"`, with `ring`, `sha2`, `getrandom` 0.2 and `is-terminal` dropped.
+- JSON requests ask for gzip. A 1,000-row page is 95 KB on the wire instead of 2.0 MB; attachment downloads and `sn xml export` are sent as stored.
+
 ### Breaking
 
 - Building from source needs Rust 1.100. Homebrew and release binaries are unaffected.
@@ -13,6 +18,7 @@
 ### Fixed
 
 - JSON parsing uses serde_json 1.0.157, which fixes RUSTSEC-2026-0649, -0650 and -0659.
+- `sn raw -H 'Accept-Encoding: gzip'` decodes the response instead of failing to parse it.
 
 ## 0.17.0 (2026-11-16)
 

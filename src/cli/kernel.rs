@@ -13,9 +13,9 @@ use crate::config::{
 };
 use crate::error::{Error, Result};
 use crate::output::{Format, ResolvedFormat};
-use is_terminal::IsTerminal;
 use reqwest::header::HeaderMap;
 use serde_json::Value;
+use std::io::IsTerminal;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 

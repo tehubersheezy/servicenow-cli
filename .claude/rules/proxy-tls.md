@@ -25,7 +25,7 @@ Proxy auth is stored per-profile in `credentials.toml` (`proxy_username`, `proxy
 
 ## Crypto provider and post-quantum key exchange
 
-HTTP (reqwest) and the AMB websocket both run on rustls with the **aws-lc-rs** provider (`src/tls.rs`). reqwest is built `-no-provider` and panics without a process default, so `ClientBuilder::build` calls `tls::install` first; the websocket takes `tls::provider` directly. `ring` stays in the tree only for `jwt.rs`.
+HTTP (reqwest) and the AMB websocket both run on rustls with the **aws-lc-rs** provider (`src/tls.rs`). reqwest is built `-no-provider` and panics without a process default, so `ClientBuilder::build` calls `tls::install` first; the websocket takes `tls::provider` directly. `jwt.rs` and `oauth.rs` use the same aws-lc-rs for signing, the PKCE digest and random bytes, so `ring` is no longer built (it survives in `Cargo.lock` only as rustls-webpki's unactivated optional dependency).
 
 The hybrid `X25519MLKEM768` group is offered first. `no_post_quantum` (env or profile, ORed like `insecure`; no flag, like `no_proxy`) removes every ML-KEM group. It exists because the hybrid key share makes the ClientHello about a kilobyte larger, which some TLS-inspecting proxies are known to mishandle — not measured here against any proxy.
 

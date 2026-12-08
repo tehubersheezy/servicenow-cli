@@ -26,14 +26,16 @@ path = "src/main.rs"
 
 [dependencies]
 clap = { version = "4", features = ["derive", "suggestions", "wrap_help", "string"] }
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "multipart", "rustls-tls-webpki-roots-no-provider"] }
+# `gzip`: reqwest asks for and decodes compressed responses. ServiceNow's REST
+# API compresses when asked (measured; see .claude/rules/client-http.md), and a
+# list page is JSON that shrinks by an order of magnitude.
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "gzip", "json", "multipart", "rustls-tls-webpki-roots-no-provider"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"
 directories = "6"
 rpassword = "7"
 thiserror = "2"
-is-terminal = "0.4"
 # `unstable-dynamic` is the runtime completion engine behind `sn completion
 # <shell> --dynamic`, which completes table and column names from the offline
 # schema cache. Its API is explicitly unstable across minor releases, so the
@@ -43,8 +45,6 @@ clap_complete = { version = "~4.6", features = ["unstable-dynamic"] }
 webbrowser = "1"
 comfy-table = "7"
 base64 = "0.22"
-sha2 = "0.10"
-getrandom = "0.2"
 # Blocking WebSocket for the AMB record watcher. Deliberately *not*
 # tokio-tungstenite: Bayeux's /meta/connect is a long-poll, not a heartbeat, so
 # the watcher is a single sequential read loop and needs no async runtime.
@@ -63,11 +63,11 @@ rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", 
 # wrapper — that crate is archived and unmaintained (RUSTSEC-2025-0134), and it
 # was only ever a thin shim over this same code.
 rustls-pki-types = { version = "1", features = ["std"] }
-# Signs the OAuth jwt_bearer grant's assertion (RS256/384/512, ES256/384).
-# TLS moved to aws-lc-rs, so this is now the only user of `ring`. The signing
-# path was measured against a live instance; port it to aws-lc-rs only with a
-# re-measurement.
-ring = "0.17"
+# Named directly for what sits beside TLS: signing the OAuth jwt_bearer grant's
+# assertion (RS256/384/512, ES256/384), the PKCE S256 digest, and random bytes.
+# It is the same crate rustls links as its provider, so these cost no second
+# crypto stack — `ring`, `sha2` and `getrandom` were each one.
+aws-lc-rs = { version = "1", default-features = false, features = ["aws-lc-sys"] }
 webpki-roots = "1"
 # Promoted from dev-dependencies: config writes go to a same-directory temp file
 # created 0600 and are renamed into place, so this is now a runtime dependency.
@@ -79,13 +79,21 @@ assert_cmd = "2"
 predicates = "3"
 serial_test = "3"
 tokio = { version = "1", features = ["rt", "macros"] }
+# Builds the gzip bodies tests/gzip.rs serves; already in the tree behind
+# reqwest's `gzip` feature.
+flate2 = "1"
 
+# Tuned for size: nearly all of sn's wall time is the instance answering, and
+# fat LTO with `opt-level = "z"` halves the binary (measured 2026-12-08 on
+# aarch64-apple-darwin; see .claude/rules/ci.md). `panic` stays on unwind —
+# `sn impersonate` ends its session from a `Drop`.
 [profile.release]
 strip = true
-lto = "thin"
+lto = "fat"
 codegen-units = 1
+opt-level = "z"
 
 # The profile that 'dist' will build with
 [profile.dist]
 inherits = "release"
-lto = "thin"
+lto = "fat"

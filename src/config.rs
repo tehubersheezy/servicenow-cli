@@ -107,9 +107,10 @@ impl OAuthGrant {
 }
 
 /// JWS signing algorithm for the `jwt_bearer` assertion. The set is what both
-/// ServiceNow's JWT verifier and `ring` support with an asymmetric key (ES512
-/// needs P-521, which `ring` lacks; the HS* family would need a shared secret,
-/// defeating the point of a key file).
+/// ServiceNow's JWT verifier and this CLI's signing code support with an
+/// asymmetric key (ES512 was out of reach while signing ran on `ring`, which
+/// has no P-521, and has not been measured since; the HS* family would need a
+/// shared secret, defeating the point of a key file).
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, clap::ValueEnum)]
 pub enum JwtAlg {
     #[serde(rename = "RS256")]
